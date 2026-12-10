@@ -17,7 +17,7 @@ namespace GymApi.Controllers
             _context = context;
         }
 
-        [HttpPost("add")]
+        [HttpPost("assignLesson")]
         public async Task<IActionResult> AssignLesson([FromBody] AssignRoleDto assignRoleDto)
         {
             try
@@ -42,7 +42,7 @@ namespace GymApi.Controllers
 
                     return Ok(new { message = "sikeres" });
                 }
-                return Conflict(new { message = "mar van ilyen" });
+                return StatusCode(409, new { message = "mar van ilyen" });
             }
             catch (Exception Ex)
             {
@@ -59,12 +59,12 @@ namespace GymApi.Controllers
 
             if (member is null || lesson is null)
             {
-                return NotFound(new { message = "A tag vagy az ora nincs" });
+                return StatusCode(409,new { message = "A tag vagy az ora nincs" });
             }
 
             if (!member.Lessons.Remove(lesson))
             {
-                return Conflict(new { message = "A tag nincs ennel az oranaé" });
+                return StatusCode(404, new { message = "A tag nincs ennel az oranaé" });
             }
 
             await _context.SaveChangesAsync();
@@ -84,19 +84,40 @@ namespace GymApi.Controllers
                     }).ToListAsync();
                 if (members is null)
                 {
-                    return NotFound(new { message = "Nincs tag vagy ora" });
+                    return StatusCode(404,new { message = "Nincs tag vagy ora" });
 
                 }
-                return Ok(members);
+                return StatusCode(200, members);
             }
 
             catch (Exception Ex)
             {
-                return BadRequest(new { message = Ex.Message });
+                return StatusCode(409,new { message = Ex.Message });
             }
         }
         [HttpGet("memberAndLessons")]
-        
+        public async Task<IActionResult> MemberAndLessons([FromQuery] Guid id)
+        {
+            try
+            {
+                var member = await _context.Members.Include(m => m.Lessons)
+                    .Select(m => new
+                    {
+                        m.Id,
+                        Lessons = m.Lessons.ToList()
+                    })
+                    .FirstOrDefaultAsync(m => m.Id == id);
+                if (member is null)
+                {
+                    return StatusCode(400,new { message = "nincs ilyen tag" });
+                }
 
+                return StatusCode(200,member);
+            }
+            catch (Exception Ex)
+            {
+                return StatusCode(409,new { message = Ex.Message });
+            }
+        }
     }
 }

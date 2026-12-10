@@ -94,13 +94,13 @@ namespace GymApi.Controllers
                 {
                     member.Lessons.Remove(lesson);
                     await _context.SaveChangesAsync();
-                    return Ok(new { message = "sikeres" });
+                    return StatusCode(200,new { message = "sikeres" });
                 }
-                return Conflict(new {message = "nincs ilyen" });
+                return StatusCode(404,new {message = "nincs ilyen" });
             }
             catch (Exception Ex)
             {
-                return BadRequest(new { message = Ex.Message });
+                return StatusCode(409,new { message = Ex.Message });
             }
             
             }
@@ -113,10 +113,10 @@ namespace GymApi.Controllers
 
             if (member is null)
             {
-                return NotFound(new { message = "nincs ilyen tag" });
+                return StatusCode(404,new { message = "nincs ilyen tag" });
             }
 
-            return Ok(member.Lessons);
+            return StatusCode(200,member.Lessons);
         }
     }
 }
