@@ -1,4 +1,5 @@
 ﻿using GymApi.Models;
+using GymApi.Models.DTOs;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymApi.Controllers
@@ -12,17 +13,22 @@ namespace GymApi.Controllers
             _context = context;
         }
 
-        [HttpsPost("newLesson")]
+        [HttpPost("newLesson")]
 
-        public async Task<IActionResult> NewLesson([FromBody] Lesson lesson)
+        public async Task<IActionResult> NewLesson([FromBody] NewLessonDto newLessonDto)
         {
-            if (lesson == null)
-            {
-                return BadRequest("Lesson is null.");
-            }
+            var lesson = new Lesson
+            { 
+                Name = newLessonDto.Name,
+                Trainer = newLessonDto.Trainer,
+                DurationMinutes = newLessonDto.DurationMinutes,
+                Level = newLessonDto.Level
+            };
+
             _context.Lessons.Add(lesson);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetLessonById), new { id = lesson.Id }, lesson);
+
+            return StatusCode(201, new { message = "felveve", result = lesson });
         }
     }
 }
