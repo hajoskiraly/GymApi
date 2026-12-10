@@ -2,6 +2,7 @@
 using GymApi.Models.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace GymApi.Controllers
 {
@@ -48,5 +49,54 @@ namespace GymApi.Controllers
                 return BadRequest(new { message = Ex.Message });
             }
         }
+        [HttpDelete("deleteMember")]
+        public async Task<IActionResult> DeleteRole([FromBody] DeleteMemberDto deleteMemberDto)
+        {
+            var member = await _context.Members
+                .Include(currentMember => currentMember.Lessons)
+                .SingleOrDefaultAsync(currentMember => currentMember.Id == deleteMemberDto.MemberId);
+            var lesson = await _context.Lessons.FindAsync(deleteMemberDto.LessonId);
+
+            if (member is null || lesson is null)
+            {
+                return NotFound(new { message = "A tag vagy az ora nincs" });
+            }
+
+            if (!member.Lessons.Remove(lesson))
+            {
+                return Conflict(new { message = "A tag nincs ennel az oranaé" });
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "torolve" });
+        }
+        [HttpGet("getMembersLessons")]
+        public async Task<IActionResult> AllMemberAllLesson()
+        {
+            try
+            {
+                var members = await _context.Members
+                    .Include(member => member.Lessons)
+                    .Select(m => new
+                    {
+                        tag = m,
+                        orak = m.Lessons
+                    }).ToListAsync();
+                if (members is null)
+                {
+                    return NotFound(new { message = "Nincs tag vagy ora" });
+
+                }
+                return Ok(members);
+            }
+
+            catch (Exception Ex)
+            {
+                return BadRequest(new { message = Ex.Message });
+            }
+        }
+        [HttpGet("memberAndLessons")]
+        
+
     }
 }

@@ -72,17 +72,51 @@ namespace GymApi.Controllers
             return StatusCode(200, new { message = "megvan", result = lesson });
         }
         [HttpDelete("delete")]
-        public async Task<IActionResult> DeleteLesson([FromQuery] Guid id)
+        public async Task<IActionResult> DeleteLesson([FromQuery] DeleteMemberDto deleteMemberDto)
         {
-            var lesson = await _context.Lessons.FindAsync(id);
-            if (lesson is null)
+            try
             {
-                return StatusCode(404, new { message = "nincs talalat" });
+                var member = await _context.Members
+                    .Include(m => m.Lessons)
+                    .SingleOrDefaultAsync(m => m.Id == deleteMemberDto.MemberId);
+                var lesson = await _context.Lessons
+                    .Include(l => l.Members)
+                    .SingleOrDefaultAsync(l => l.Id == deleteMemberDto.LessonId);
+
+
+                if (member is null || lesson is null)
+                {
+                    return StatusCode(404, new { message = "hibas member vagy lesson id" });
+                }
+                var isValid = member.Lessons.Any(l => l.Id == deleteMemberDto.LessonId);
+
+                if (isValid)
+                {
+                    member.Lessons.Remove(lesson);
+                    await _context.SaveChangesAsync();
+                    return Ok(new { message = "sikeres" });
+                }
+                return Conflict(new {message = "nincs ilyen" });
+            }
+            catch (Exception Ex)
+            {
+                return BadRequest(new { message = Ex.Message });
+            }
+            
+            }
+        [HttpGet("allmemberlessons")]
+        public async Task<IActionResult> GetAllMemberLessons([FromQuery] Guid memberId)
+        {
+            var member = await _context.Members
+                .Include(m => m.Lessons)
+                .SingleOrDefaultAsync(m => m.Id == memberId);
+
+            if (member is null)
+            {
+                return NotFound(new { message = "nincs ilyen tag" });
             }
 
-            _context.Lessons.Remove(lesson);
-            await _context.SaveChangesAsync();
-            return StatusCode(200, new { message = "kesz", result = lesson });
-            }
+            return Ok(member.Lessons);
+        }
     }
 }
